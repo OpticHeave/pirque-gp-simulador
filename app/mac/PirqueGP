@@ -1,0 +1,10 @@
+#!/bin/bash
+# Abre el simulador en una ventana propia de Google Chrome, sin instalar nada. Las marcas y ajustes se guardan en
+# ~/Library/Application Support/Pirque GP (perfil aparte: no toca el Chrome de siempre)
+R="$(cd "$(dirname "$0")/../Resources" && pwd)"
+C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+[ -x "$C" ] || C="$HOME/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+if [ ! -x "$C" ]; then osascript -e 'display alert "Falta Google Chrome" message "El simulador usa Google Chrome para la gráfica y la emisora. Instálalo y vuelve a abrirlo."'; exit 1; fi
+P="$HOME/Library/Application Support/Pirque GP"; mkdir -p "$P"
+U="file://$(printf '%s' "$R/pirque.html" | sed 's/%/%25/g; s/ /%20/g; s/#/%23/g; s/?/%3F/g')"
+exec "$C" --user-data-dir="$P" --app="$U" --no-first-run --no-default-browser-check --start-fullscreen --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling "$@"

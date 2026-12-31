@@ -1,0 +1,80 @@
+diff --git a/src/main/build/atomic.h b/src/main/build/atomic.h
+index 236ebf9..48a6354 100644
+--- a/src/main/build/atomic.h
++++ b/src/main/build/atomic.h
+@@ -22,6 +22,13 @@
+ 
+ #include <stdint.h>
+ 
++#if defined(SIMFPV)
++// SIMFPV: un solo hilo y sin interrupciones
++#define ATOMIC_BLOCK(prio) for (uint8_t __ToDo = 1; __ToDo; __ToDo = 0)
++#define ATOMIC_BLOCK_NB(prio) for (uint8_t __ToDo = 1; __ToDo; __ToDo = 0)
++#define ATOMIC_BARRIER(data) do {} while (0)
++#else
++
+ #if !defined(UNIT_TEST)
+ // BASEPRI manipulation functions
+ // only set_BASEPRI is implemented in device library. It does always create memory barrier
+@@ -187,3 +194,4 @@ static inline void __do_cleanup(__cleanup_block * b) { (*b)(); }
+ // define these wrappers for atomic operations, using gcc builtins
+ #define ATOMIC_OR(ptr, val) __sync_fetch_and_or(ptr, val)
+ #define ATOMIC_AND(ptr, val) __sync_fetch_and_and(ptr, val)
++#endif // SIMFPV
+diff --git a/src/main/pg/pg.h b/src/main/pg/pg.h
+index 8159a44..aa3d775 100644
+--- a/src/main/pg/pg.h
++++ b/src/main/pg/pg.h
+@@ -72,6 +72,15 @@ extern const pgRegistry_t __pg_registry_end[] __asm("section$end$__DATA$__pg_reg
+ extern const uint8_t __pg_resetdata_start[] __asm("section$start$__DATA$__pg_resetdata");
+ extern const uint8_t __pg_resetdata_end[] __asm("section$end$__DATA$__pg_resetdata");
+ #define PG_RESETDATA_ATTRIBUTES __attribute__ ((section("__DATA,__pg_resetdata"), used, aligned(2)))
++#elif defined(__wasm__)
++// SIMFPV: wasm-ld sólo da __start_/__stop_ para secciones con nombre de identificador C
++extern const pgRegistry_t __pg_registry_start[] __asm("__start_pg_registry");
++extern const pgRegistry_t __pg_registry_end[] __asm("__stop_pg_registry");
++#define PG_REGISTER_ATTRIBUTES __attribute__ ((section("pg_registry"), used, retain, aligned(4)))
++
++extern const uint8_t __pg_resetdata_start[] __asm("__start_pg_resetdata");
++extern const uint8_t __pg_resetdata_end[] __asm("__stop_pg_resetdata");
++#define PG_RESETDATA_ATTRIBUTES __attribute__ ((section("pg_resetdata"), used, retain, aligned(2)))
+ #else
+ extern const pgRegistry_t __pg_registry_start[];
+ extern const pgRegistry_t __pg_registry_end[];
+diff --git a/src/main/sensors/gyro.c b/src/main/sensors/gyro.c
+index 154dcbf..351a308 100644
+--- a/src/main/sensors/gyro.c
++++ b/src/main/sensors/gyro.c
+@@ -321,7 +321,7 @@ static FAST_CODE_NOINLINE void checkForOverflow(timeUs_t currentTimeUs)
+     if (overflowDetected) {
+         handleOverflow(currentTimeUs);
+     } else {
+-#if !ENABLE_SIMULATOR
++#if 1 // SIMFPV: activo también en el simulador
+         // check for overflow in the axes set in overflowAxisMask
+         gyroOverflow_e overflowCheck = GYRO_OVERFLOW_NONE;
+ 
+@@ -380,7 +380,7 @@ static FAST_CODE_NOINLINE void checkForYawSpin(timeUs_t currentTimeUs)
+     if (yawSpinDetected) {
+         handleYawSpin(currentTimeUs);
+     } else {
+-#if !ENABLE_SIMULATOR
++#if 1 // SIMFPV: activo también en el simulador
+         // check for spin on yaw axis only
+          if (abs((int)gyro.gyroADCf[Z]) > yawSpinRecoveryThreshold) {
+             yawSpinDetected = true;
+diff --git a/src/main/target/common_post.h b/src/main/target/common_post.h
+index 1bdd7fd..d4059c5 100644
+--- a/src/main/target/common_post.h
++++ b/src/main/target/common_post.h
+@@ -670,8 +670,8 @@
+ #endif
+ #endif
+ 
+-#if ENABLE_SIMULATOR || defined(UNIT_TEST)
+-// This feature uses 'arm_math.h', which does not exist for x86.
++#if defined(UNIT_TEST)
++// SIMFPV: el filtro dinámico (SDFT) ya no usa arm_math.h, se deja activo en el simulador
+ #undef USE_DYN_NOTCH_FILTER
+ #endif
+ 

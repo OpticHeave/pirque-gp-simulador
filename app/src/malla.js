@@ -1,0 +1,21 @@
+// Constructor de mallas: vértice de 32 bytes (pos f32x3 · normal i8x3 + viento · tangente i8x4 · uv f32x2 · tinte rgb + material u8x4)
+'use strict';
+const MAT={seco:0,verde:1,tierra:2,grava:3,hojarasca:4,corteza_clara:5,corteza_oscura:6,listones:7,madera:8,zinc:9,teja:10,estuco:11,asfalto:12,tela:13,banner:20,manga:21,bandera:22,reverso:23,liso:30,metal:31,luz:32,vidrio:33,carbono:34,moqueta:35,tpu:36,pala:37,funda:38};
+class Malla{
+  constructor(){ this.cap=4096; this.b=new ArrayBuffer(this.cap*32); this.f=new Float32Array(this.b); this.i8=new Int8Array(this.b); this.u8=new Uint8Array(this.b); this.n=0; this.idx=[]; }
+  _grow(k){ if(this.n+k<=this.cap) return; while(this.n+k>this.cap) this.cap*=2; const b=new ArrayBuffer(this.cap*32); new Uint8Array(b).set(this.u8); this.b=b; this.f=new Float32Array(b); this.i8=new Int8Array(b); this.u8=new Uint8Array(b); }
+  v(x,y,z,nx,ny,nz,tx,ty,tz,u,w,mat,c,wind=0,cara=127){ this._grow(1); const o=this.n*8,p=this.n*32,f=this.f; f[o]=x;f[o+1]=y;f[o+2]=z; const l=1/(Math.hypot(nx,ny,nz)||1),m=1/(Math.hypot(tx,ty,tz)||1); const i=this.i8; i[p+12]=nx*l*127;i[p+13]=ny*l*127;i[p+14]=nz*l*127;i[p+15]=Math.min(127,wind*127); i[p+16]=tx*m*127;i[p+17]=ty*m*127;i[p+18]=tz*m*127;i[p+19]=cara; f[o+5]=u;f[o+6]=w; const q=this.u8; q[p+28]=Math.sqrt(Math.min(1,c[0]))*255;q[p+29]=Math.sqrt(Math.min(1,c[1]))*255;q[p+30]=Math.sqrt(Math.min(1,c[2]))*255;q[p+31]=mat; return this.n++; }
+  // superficie paramétrica: fn(a,b) -> [x,y,z,u,v,viento]; normales por diferencias
+  sup(na,nb,fn,mat,c,flip=false){ const P=[],s=this.n; for(let i=0;i<=na;i++) for(let j=0;j<=nb;j++) P.push(fn(i/na,j/nb)); const g=(i,j)=>P[Math.max(0,Math.min(na,i))*(nb+1)+Math.max(0,Math.min(nb,j))];
+    for(let i=0;i<=na;i++) for(let j=0;j<=nb;j++){ const p=g(i,j),a=g(i+1,j),b=g(i-1,j),d=g(i,j+1),e=g(i,j-1); const ax=a[0]-b[0],ay=a[1]-b[1],az=a[2]-b[2],bx=d[0]-e[0],by=d[1]-e[1],bz=d[2]-e[2]; let nx=by*az-bz*ay,ny=bz*ax-bx*az,nz=bx*ay-by*ax; if(flip){nx=-nx;ny=-ny;nz=-nz;} this.v(p[0],p[1],p[2],nx,ny,nz,bx,by,bz,p[3],p[4],mat,c,p[5]||0,flip?-127:127); }
+    for(let i=0;i<na;i++) for(let j=0;j<nb;j++){ const q=s+i*(nb+1)+j; flip?this.idx.push(q,q+nb+1,q+1,q+1,q+nb+1,q+nb+2):this.idx.push(q,q+1,q+nb+1,q+1,q+nb+2,q+nb+1); } return s; }
+  tubo(P,r,mat,c,k=8,tile=1,wind=null){ const n=P.length,s=this.n; const R=typeof r==='number'?P.map(()=>r):r; let L=0; let ref=null;
+    for(let i=0;i<n;i++){ const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)]; let t=[b[0]-a[0],b[1]-a[1],b[2]-a[2]]; const l=Math.hypot(...t)||1; t=t.map(x=>x/l); if(!ref) ref=Math.abs(t[2])<.9?[0,0,1]:[1,0,0]; let u=[t[1]*ref[2]-t[2]*ref[1],t[2]*ref[0]-t[0]*ref[2],t[0]*ref[1]-t[1]*ref[0]]; const lu=Math.hypot(...u)||1; u=u.map(x=>x/lu); const w=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]]; ref=w.map(x=>-x);   // t × (−w) = u: el anillo siguiente sale sin girar (con +w giraba 180° y el tubo quedaba estrangulado a media caña)
+       if(i) L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1],P[i][2]-P[i-1][2]);
+      for(let j=0;j<=k;j++){ const a2=j/k*2*Math.PI,ca=Math.cos(a2),sa=Math.sin(a2),nx=u[0]*ca+w[0]*sa,ny=u[1]*ca+w[1]*sa,nz=u[2]*ca+w[2]*sa; this.v(P[i][0]+nx*R[i],P[i][1]+ny*R[i],P[i][2]+nz*R[i],nx,ny,nz,t[0],t[1],t[2],j/k,L/tile,mat,c,wind?wind[i]:0,wind?0:127); } }   // cara 0: un tubo se dobla con el viento, pero no ondea (se le hinchaba el grueso)
+    for(let i=0;i<n-1;i++) for(let j=0;j<k;j++){ const q=s+i*(k+1)+j; this.idx.push(q,q+1,q+k+1,q+1,q+k+2,q+k+1); } }
+  caja(c,ex,ey,ez,h,mat,col,tile=1,e=1.2){ const X=[ex,ey,ez]; for(let a=0;a<3;a++) for(const s of [1,-1]){ const u=X[(a+1)%3],v=X[(a+2)%3],hu=h[(a+1)%3],hv=h[(a+2)%3],n=X[a].map(x=>x*s); const na=Math.max(1,Math.ceil(2*hv/e)),nb=Math.max(1,Math.ceil(2*hu/e)); this.sup(na,nb,(p,q)=>{ const U=(q*2-1)*hu*s,V=(p*2-1)*hv; return [c[0]+n[0]*h[a]+u[0]*U+v[0]*V,c[1]+n[1]*h[a]+u[1]*U+v[1]*V,c[2]+n[2]*h[a]+u[2]*U+v[2]*V,U/tile,V/tile]; },mat,col); } }
+  // superficie de revolución alrededor de z
+  torno(x,y,z,prof,mat,c,k=16){ const s=[]; this.sup(prof.length-1,k,(a,b)=>{ const i=Math.round(a*(prof.length-1)),p=prof[i],t=b*2*Math.PI; return [x+p[0]*Math.cos(t),y+p[0]*Math.sin(t),z+p[1],b,a]; },mat,c); }
+  fin(){ return {v:new Uint8Array(this.b,0,this.n*32),i:new Uint32Array(this.idx),n:this.n}; }
+}

@@ -1,0 +1,28 @@
+// Paños de lona con vecinos: ¿se cuela el dron por la unión, da un tirón el canto libre o sale por detrás del poste de un módulo suelto?
+//   node test/uniones.cjs DRON [golpes por casilla] [pared|canto|suelto|cubo]      (NUCLEO=carpeta, para comparar núcleos)
+const fs=require('fs'),path=require('path'),S=path.join(__dirname,'..')+'/',G=globalThis,vm=require('vm'),NU=path.resolve(process.env.NUCLEO||S+'core/build_wasm');
+const createSim=require(NU+'/sim.js'),{Nucleo}=require(S+'app/src/nucleo.js'); Object.assign(G,require(S+'app/src/drones.js'),require(S+'app/src/tasas.js'));
+const carga=f=>vm.runInThisContext(fs.readFileSync(path.resolve(S+'app/src',f),'utf8').replace(/^'use strict';/m,''),{filename:f}); vm.runInThisContext('var module;'); carga('malla.js');
+vm.runInThisContext(fs.readFileSync(S+'app/src/render.js','utf8').split('var Motor3D')[0].replace("'use strict';",'')); carga('estructuras.js'); carga(process.env.PISTA||'pista.js');
+const mod=(y,z)=>({k:'mod',x:0,y,yaw:0,z,t:'lona',e:0,c:0}),pared=[0,2].flatMap(z=>[-4,-2,0,2,4].map(y=>mod(y,z))),rad=Math.PI/180;
+(async()=>{
+  const k=process.argv[2]||'STB5',N=+process.argv[3]||60,que=process.argv[4],D=DRONES[k],Q=await Nucleo.crea(createSim,fs.readFileSync(NU+'/sim.wasm')),rt=Math.hypot(D.p.arm_x,D.p.arm_y)+D.p.arm_x*.95,m=D.p.mass; let o=-1,sem=1,a=2024;
+  const U=()=>{ a^=a<<13; a>>>=0; a^=a>>>17; a^=a<<5; a>>>=0; return a/4294967296; },E=s=>.5*m*(s[3]**2+s[4]**2+s[5]**2)+m*9.794*s[2],pr=D.p,I=[pr.ixx,pr.iyy,pr.izz];
+  const monta=async(estructuras)=>{ const col=vm.runInThisContext('construyePista')({id:'t',real:1,puertas:[],objetos:[],estructuras},{escala:.78}).col; await Q.prepara({p:{...D.p,...PALAS[D.palas[0]].p,rho:1.138,damage:1},cli:require(S+'app/src/cli.js').cliDeDron(fs.readFileSync(S+'assets/cli/'+D.cli+'.txt','latin1'),D.p),cols:col,sale:[-6,0,.05,0]});
+    Q.reinicia([-7.4567,3.2109,.08765,0],1); const H=Q.M.HEAPF32; o=-1; for(let i=0;i<H.length-12;i++) if(Math.abs(H[i]+7.4567)<1e-5&&Math.abs(H[i+1]-3.2109)<1e-5&&Math.abs(H[i+2]-.08765)<1e-5&&H[i+3]===0&&H[i+4]===0){ o=i; break; } if(o<0) throw Error('no encuentro el estado'); };
+  // 1,4 s en el aire, para que Betaflight esté volando, y después posición, velocidad y actitud puestas a mano
+  const lanza=(p0,vel,rumbo,inc,dur,mando,gas)=>{ Q.reinicia([-6,0,.05,0],1); Q.M._sim_seed(sem++); const c=[1500,1500,988,1500,988,2012,988,988,988,988,988,988,988,988,988,988],rc=()=>{ for(let q=0;q<16;q++) Q.rc(q,c[q]); };
+    for(let i=0;i<700;i++){ const s=Q.estado(),t=i/500; if(t>.25) c[4]=2012; if(t>.5) c[2]=988+1024*Math.max(.05,Math.min(.8,.24+(1.2-s[2])*.25-s[5]*.14)); rc(); Q.paso(16); }
+    const cy=Math.cos(rumbo/2),sy=Math.sin(rumbo/2),cp=Math.cos(inc/2),sp=Math.sin(inc/2); Q.M.HEAPF32.set([...p0,...vel,0,0,0,cy*cp,-sy*sp,cy*sp,sy*cp],o); c[1]=1500+512*Math.min(1,inc/rad/60); if(gas) c[2]=gas; const L=[]; for(let i=0;i<dur*1000;i++){ mando(c,i/1000); rc(); Q.paso(8); const z=Q.estado(); if(!Number.isFinite(z[0]+z[3]+z[10]+z[13])) throw Error('NO FINITO'); L.push(Float32Array.from(z)); } return L; };
+  const suelta=(c,t)=>{ if(t>.12){ c[1]=1500; c[2]=1300; } };
+  if(!que||que==='pared'){ await monta(pared); for(const [v0,v1,a0,a1] of [[20,60,0,25],[60,100,0,25],[30,60,25,60],[60,100,25,60]]){ let p=0,gan=-9; for(let q=0;q<N;q++){ const kmh=v0+(v1-v0)*U(),an=(a0+(a1-a0)*U())*(U()<.5?-1:1)*rad,y=(U()-.5)*5,z=.5+2.8*U(),v=kmh/3.6,d=(rt+.04)/Math.cos(an),L=lanza([-d*Math.cos(an),y-d*Math.sin(an),z],[v*Math.cos(an),v*Math.sin(an),0],an,Math.min(60,kmh*.8)*rad,.7,suelta); const e0=E(L[0]);
+        for(const s of L){ if(Math.abs(s[1])>4.95||s[2]>3.95) break; if(s[0]>rt+.02&&s[70]===0){ p++; break; } } gan=Math.max(gan,Math.max(...L.slice(0,250).map(E))-e0); }
+      console.log(`${k} pared de 5 × 2 lonas, ${v0}-${v1} km/h a ${a0}-${a1}°: se cuela ${p} de ${N}; energía ganada, como mucho ${gan.toFixed(2)} J`); } }
+  if(!que||que==='canto'){ await monta([mod(0,0),mod(2,0),mod(-2,0)]); let ev=0,pasan=0,peor=0; for(let q=0;q<2*N;q++){ const kmh=8+37*U(),an=(U()-.5)*60*rad,y=(U()-.5)*1.6,z=1.98+.17*U(),inc=(5+45*U())*rad,v=kmh/3.6,L=lanza([-.2*Math.cos(an),y-.2*Math.sin(an),z],[v*Math.cos(an),v*Math.sin(an),-4*U()],an,inc,.6,c=>{ c[1]=1500; },1200);
+      if(L.some(s=>s[0]>.15)) pasan++; for(let i=1;i<L.length;i++) if(L[i-1][70]<3&&L[i][70]>30&&L[i][0]>.05){ ev++; peor=Math.max(peor,L[i][70]); break; } }
+    console.log(`${k} a ras del canto de arriba: ${ev} tirones en ${2*N} pasadas (${pasan} llegan al otro lado)${ev?`, el peor de ${peor.toFixed(0)} g`:''}`); }
+  if(!que||que==='suelto'){ await monta([mod(0,0)]); let n=0,det=0; for(let q=0;q<2*N;q++){ const kmh=30+70*U(),an=(25+35*U())*rad,y=-.8+1.6*U(),z=.5+U(),v=kmh/3.6,d=(rt+.04)/Math.cos(an),L=lanza([-d*Math.cos(an),y-d*Math.sin(an),z],[v*Math.cos(an),v*Math.sin(an),0],an,Math.min(60,kmh*.8)*rad,.7,suelta); if(!L.some(s=>s[70]>1)) continue; const f=L.find(s=>Math.abs(s[1])>1); if(!f) continue; n++; if(f[0]>.03&&f[2]>0&&f[2]<2) det++; }
+    console.log(`${k} un módulo suelto, 30-100 km/h a 25-60°: de ${n} que salen por el lado, ${det} pasan por detrás del poste (${(100*det/Math.max(1,n)).toFixed(0)} %)`); }
+  if(!que||que==='cubo'){ await monta([{k:'cubo',x:1,y:.9165,yaw:Math.PI/2,h0:1.2,h1:2,fondo:1.833,e:0,c:0}]); const g=[]; for(const y of [-.6,-.3,0,.3,.6]) for(const kmh of [50]){ const L=lanza([-rt-.05,y,.75],[kmh/3.6,0,0],0,40*rad,.5,suelta); g.push(`${y>0?'+':''}${(y*100).toFixed(0)} cm ${Math.max(...L.map(s=>s[70])).toFixed(0)} g`); } console.log(`${k} lado del cubo a 50 km/h, a lo largo: ${g.join(', ')}`); }
+  process.exit(0);
+})();

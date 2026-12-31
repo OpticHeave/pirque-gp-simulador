@@ -1,0 +1,17 @@
+// Vuela en el núcleo real (Betaflight + física) una línea de linea_mira.py + salida_persona.py y guarda por dónde pasó de verdad:
+//   node vuela_persona.cjs linea.json salida.json ritmos(1,1,1) [escala] [viento] [semilla]
+const fs=require('fs'),path=require('path'),S=path.join(__dirname,'..')+'/',G=globalThis,vm=require('vm');
+const createSim=require(S+'core/build_wasm/sim.js'); const {Nucleo}=require(S+'app/src/nucleo.js'); Object.assign(G,require(S+'app/src/drones.js'),require(S+'app/src/tasas.js'));
+const carga=f=>vm.runInThisContext(fs.readFileSync(S+f,'utf8').replace(/^'use strict';/m,''),{filename:f}); G.module=undefined; vm.runInThisContext('var module;'); carga('app/src/malla.js');
+vm.runInThisContext(fs.readFileSync(S+'app/src/render.js','utf8').split('var Motor3D')[0].replace("'use strict';",'')); for(const f of ['app/src/estructuras.js','app/src/pista.js','app/src/piloto.js','app/src/marcas.js','app/pelicula/persona.js']) carga(f);
+(async()=>{
+  const [,,linea,sal,rit='1,1,1',esc='0.78',vie='0',sem='11']=process.argv,escala=+esc,L=JSON.parse(fs.readFileSync(linea)),R=rit.split(',').map(Number),NV=R.length,k='STB5',D=DRONES[k],pista=L.pista?String(L.pista).split('@')[0]:'xibalba'; const N=await Nucleo.crea(createSim,fs.readFileSync(S+'core/build_wasm/sim.wasm'));
+  const T=JSON.parse(fs.readFileSync(S+'assets/pistas.json')).find(t=>t.id===pista),si=JSON.parse(fs.readFileSync(S+'assets/sitio.json')),P=vm.runInThisContext('construyePista')(T,{escala}),pr=T.objetos.find(o=>o.k==='parrilla'),sale=[pr.x,pr.y,.045,pr.yaw];
+  const cd=si.col.concat(P.col); await N.prepara({p:{...D.p,...PALAS[D.palas[0]].p,rho:1.138,b_tamb:14},cli:require(S+'app/src/cli.js').cliDeDron(fs.readFileSync(S+'assets/cli/'+D.cli+'.txt','latin1'),D.p),cols:cd,sale}); N.reinicia(sale,1); N.M._sim_seed&&N.M._sim_seed(+sem);
+  const pil=new (vm.runInThisContext('Piloto'))({N,D,salida:sale},L); const rt=vm.runInThisContext('comoPersona')(pil,L,R); const C=new (vm.runInThisContext('Carrera'))(P.puertas,NV); let pa=null,peor=0,sm=0,nm=0,golpe=null,cola=null,roce=0,rmax=[0,0]; const F0=N.t,F=[],X=[];
+  for(let i=0;i<500*200;i++){ const s=N.estado(),c=pil.canales(s,N.t); for(let q=0;q<16;q++) N.rc(q,c[q]); const ta=N.t; N.paso(16); const z=N.estado(),b=[z[0],z[1],z[2]]; if(i%4===0) F.push([N.t-F0,z[0],z[1],z[2],z[3],z[4],z[5],z[6],z[7],z[8],z[9],z[17]+z[18]+z[19]+z[20],pil.tau,z[31]].map(x=>+x.toFixed(4)));
+    if(pa&&!C.fin){ const v=C.vuelta,g=C.sig,e=C.paso(pa,b,ta,N.t); if(e) X.push([+(N.t-F0).toFixed(3),g,...b.map(x=>+x.toFixed(3))]); } pa=b;
+    if(pil.err&&C.t0!==null&&!C.fin){ if(pil.err>peor){ peor=pil.err; rmax=[N.t-F0,C.sig]; } sm+=pil.err; nm++; } if(z[34]>1&&z[35]!==59&&N.t-F0>1){ golpe=`golpe ${z[34].toFixed(1)} m/s con ${z[35]} a los ${(N.t-F0).toFixed(1)} s, paso ${C.sig}`; break; } if(z[70]>roce&&N.t-F0>1){ roce=z[70]; if(roce>.05){ golpe=`roce de ${roce.toFixed(2)} g con ${z[71]} a los ${(N.t-F0).toFixed(1)} s, paso ${C.sig}`; } }
+    if(C.fin){ cola=cola||N.t; if(N.t-cola>1.2) break; } if(peor>2){ golpe='se pierde a los '+(N.t-F0).toFixed(1)+' s, paso '+C.sig; break; } }
+  console.log(`${C.fin&&!golpe?'BIEN':'MAL'} vueltas ${C.tiempos.map(t=>t.toFixed(2)).join(' ')} · salida ${(C.t0-F0).toFixed(2)} s · error peor ${peor.toFixed(2)} m (${rmax[0].toFixed(1)} s, paso ${rmax[1]}), medio ${(sm/nm).toFixed(3)} · ${golpe||'sin toques'} · batería ${N.estado()[31].toFixed(2)} V`);
+  fs.writeFileSync(sal,JSON.stringify({t0:C.t0-F0,tiempos:C.tiempos,cruces:X,F,cam:L.cam})); process.exit(0); })();

@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+fw/
+tools/
+ref/
+env/tmp/
+core/build_native/
+core/build_wasm/obj/
+core/build_wasm/build.ninja
+core/build_wasm/.ninja*
+app/dev/
+app/mac/companeros/codigo_fuente.tgz

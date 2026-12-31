@@ -1,0 +1,18 @@
+// varios simuladores enteros (sin gráfica) en la misma máquina, cada uno con su perfil, y los servicios de encuentro de mentira. Lo usan sala.mjs y las pruebas a mano
+import pw from '/opt/node22/lib/node_modules/playwright/index.js'; import http from 'http'; import fs from 'fs'; import path from 'path'; import {spawn} from 'child_process';
+const R=path.resolve(path.dirname(new URL(import.meta.url).pathname),'../..'),TI={html:'text/html',js:'text/javascript',json:'application/json',webp:'image/webp',wasm:'application/wasm',css:'text/css'};
+export const espera=ms=>new Promise(r=>setTimeout(r,ms)); export const NOMBRES=['Ana','Beto','Caro','Dani','Eva','Fer','Gabi','Hugo'];
+export async function abre(puerto,n,talla=[1280,800]){
+  const PB=puerto+1,bz=spawn('node',[R+'/test/red/buzones.cjs',PB],{stdio:'inherit'}),log=[]; const srv=http.createServer((q,s)=>{ const u=decodeURIComponent(q.url.split('?')[0]);
+    if(u==='/j.html'){ const h=fs.readFileSync(R+'/app/dev/juego.html','utf8').replace('<script src="/app/src/main.js"></script>',`<script>window.RED_PRUEBA={mqtt:['ws://localhost:${PB}/mqtt'],nostr:['ws://localhost:${PB}/nostr'],hielo:[]};</script><script src="/test/red/sin_grafica.js"></script><script src="/test/red/bots.js"></script><script src="/app/src/main.js"></script>`); s.writeHead(200,{'content-type':'text/html'}); return s.end(h); }
+    const f=path.join(R,u); if(!f.startsWith(R)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){ s.writeHead(404); return s.end(); } s.writeHead(200,{'content-type':TI[f.split('.').pop()]||'application/octet-stream'}); fs.createReadStream(f).pipe(s); }).listen(puerto);
+  const b=await pw.chromium.launch({args:['--disable-features=WebRtcHideLocalIpsWithMdns','--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']}),P=[];
+  const V={P,log,async nueva(){ const k=P.length,c=await b.newContext({viewport:{width:talla[0],height:talla[1]}}),p=await c.newPage(); p.on('console',m=>{ if(m.type()==='error') log.push(k+'> '+m.text().slice(0,300)); }); p.on('pageerror',e=>log.push(k+'!! '+(e.stack||e.message).slice(0,500))); await p.goto(`http://localhost:${puerto}/j.html`); await p.waitForFunction('window.LISTO||document.querySelector("#carga.mal")',null,{timeout:120000}); P.push(p); return p; },
+    di:(js,I)=>Promise.all((I===undefined?P:[].concat(I).map(i=>P[i])).filter(p=>p&&!p.isClosed()).map(p=>p.evaluate(js))),
+    async hasta(js,ms,I){ const t=Date.now(); let r; while(Date.now()-t<ms){ r=await V.di(js,I); if(r.every(Boolean)) return Date.now()-t; await espera(120); } return -1; },
+    // prepara a los n primeros en la misma sala: el 0 la crea
+    async sala(o={}){ const N=P.length; await Promise.all(P.map((p,i)=>p.evaluate(([n,d,v])=>{ J.cfg.piloto=n; J.cfg.dron=d; B.nivel=v; ui.pag='linea'; ui.pinta(); },[NOMBRES[i],(o.dron||[])[i]||'STB5',(o.niv||[])[i]||'f']))); if(o.conf) await P[0].evaluate(async c=>{ Object.assign(J.cfg,c); await J.escena(); },o.conf); await P[0].evaluate(()=>ui.entraSala(codigoNuevo(),true)); const cod=await P[0].evaluate(()=>J.sala.cod); await Promise.all(P.slice(1).map(p=>p.evaluate(c=>ui.entraSala(c),cod))); return {cod,ms:await V.hasta(`J.sala.gente.length===${N}&&J.sala.sinc&&!J.ocupado&&!J.sala.cargando`,25000)}; },
+    orden:I=>V.di('J.sala.orden().map(o=>[J.sala.nombre_(o.id),o.n,o.X.fin?Math.round(o.X.fin.T):0,o.X.fuera?"fuera":""].join(" ")).join(" | ")',I),
+    async cierra(){ await b.close(); bz.kill(); srv.close(); } };
+  await Promise.all(Array.from({length:n},()=>V.nueva())); return V;
+}

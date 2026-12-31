@@ -1,0 +1,85 @@
+PIRQUE GP - SIMULADOR FPV
+Versión 3.7, copia para probar entre pilotos. Vale para Windows y para Mac
+
+QUIÉN LO HA HECHO
+Este simulador lo ha hecho delaCasa, piloto de Drones de Carreras Chile, con ayuda de IA.
+- YouTube: https://www.youtube.com/@delacasa93
+- Vídeo de cómo se hizo: https://youtu.be/-ZTnSt8Wm2E
+- Contacto (volar con nosotros, fallos, marcas y prensa): https://forms.gle/vviPioA7ZJWTy8W38
+- Instagram del club: https://www.instagram.com/droneracechile
+Si lo compartes o publicas una versión cambiada, mantén esta autoría.
+
+QUÉ HACE FALTA
+- Un ordenador con Google Chrome o Microsoft Edge al día: Windows 10 u 11, o Mac con chip M1 o posterior. Con una gráfica floja baja él solo la calidad de la imagen. En el móvil no va.
+- Tu emisora con EdgeTX u OpenTX y un cable USB de datos. Sin emisora puedes probarlo con el teclado o con un mando de consola.
+- El simulador no se instala. Solo usa internet cuando entras en una sala para competir en línea; el resto del tiempo no manda nada a ningún sitio. La primera vez tarda más en cargar.
+- Si ya tenías una versión anterior, usa esta en su lugar: tus tiempos y ajustes siguen ahí, siempre que la abras de la misma forma que antes.
+- Nuevo en la 3.7: las telas de las puertas frenan cerca del doble, como la malla de PVC que son, y las lonas de las torres ceden menos. El vuelo no cambia. Si vienes de la 3.5 o anterior, se corrige además un fallo: volando solo, si la última vuelta era la mejor, la carrera no se guardaba.
+
+ABRIRLO EN WINDOWS
+1. Botón derecho sobre el ZIP, "Extraer todo". Sin extraerlo no funciona.
+2. En la carpeta que se crea, doble clic en "ABRIR EN WINDOWS". Si Windows avisa de que no conoce al editor, "Ejecutar". Es un archivo de texto: con el Bloc de notas puedes ver lo que hace.
+3. Se abre a pantalla completa. Para cerrarlo, "Salir" en el menú o Alt + F4. F11 quita y pone la pantalla completa.
+4. Si Windows no te deja abrirlo, doble clic en "Pirque GP.html" y listo. La diferencia es que en un portátil con dos gráficas puede usar la floja. Usa siempre la misma forma de abrirlo: cada una guarda sus propios tiempos y ajustes.
+
+ABRIRLO EN MAC
+1. Descomprime el ZIP.
+2. Doble clic en "Pirque GP.html". Si se abre en Safari o en Firefox: botón derecho, Abrir con, Google Chrome.
+3. Pantalla completa: Ctrl + Cmd + F.
+
+LA EMISORA
+1. Enciéndela y conéctala por USB. En su pantalla elige "USB Joystick (HID)".
+2. Mueve una palanca: abajo a la izquierda tiene que aparecer como conectada.
+3. En "Emisora" comprueba que cada palanca mueve lo suyo y asigna tus interruptores: armar, estabilizado y modo tortuga. Sin asignar nada, se arma con el canal 5 arriba y se vuela en acro.
+
+TUS RATES
+- Los cuatro drones vienen con los PIDs, filtros y rates de fábrica de Betaflight, sin límite de gas. Lo normal es cambiar solo los rates: "PIDs y rates", "Rates". Los números son los mismos que ves en el Configurador, y lo que pongas vale para los cuatro drones (se puede quitar).
+- Si quieres volar tu dron tal cual, pega en "CLI" su "diff all": vale el de cualquier Betaflight desde la 4.2, y lo que ha cambiado de nombre o de forma de medir se traduce solo. Los puertos, el receptor o las luces de tu placa se ignoran: aquí no cambian nada. "Volver a lo de fábrica" lo deja como venía.
+- El piloto automático vuela siempre con los PIDs de delaCasa, pongas los que pongas.
+
+VOLAR
+- Elige pista, dron, palas e inclinación de cámara, y "Volar". Para armar, gas abajo.
+- Pistas: Pirque GP, y Xibalba, la del Latam 2027 adaptada al campo de Pirque (33 pasos, dos torres de tres pisos).
+- La cinta verde es la trazada y el recuadro verde, el hueco por el que toca pasar. En ámbar, el siguiente. Si se sale de la imagen, una flecha dice por dónde queda.
+- Las puertas miden como las de Pirque: tubos de 2 m, con 1,40 x 1,70 m libres. En "Pistas" las hay más grandes para empezar.
+
+Teclas:  R  volver a la salida        C  recolocarte en la última puerta (no puntúa)
+         G  cambiar o quitar la guía  Esc  pausa
+         O  OSD                       F  fps
+         N  ruido del enlace HDZero
+Sin emisora: Espacio arma, W y S gas, flechas alabeo y cabeceo, A y D guiñada, M estabilizado o acro.
+
+COMPETIR EN LÍNEA
+Hasta ocho pilotos a la vez en la misma pista, cada uno en su casa. Mejor todos con esta misma versión (3.7). Con la 3.4, la 3.5 y la 3.6 también conecta, pero avisa: en esas las telas son más blandas y no se compite en igualdad.
+1. Pon tu nombre en "En línea".
+2. Uno pulsa "Crear sala" y pasa el código a los demás ("Copiar invitación" lo deja listo para pegarlo en WhatsApp).
+3. Los demás escriben el código en "En línea" y pulsan "Entrar".
+4. Quien organiza elige pista, vueltas y día, y pulsa "Empezar carrera". Mientras tanto, cada uno puede ir entrenando: se ven igual.
+5. Todos aparecéis en la parrilla. Una voz avisa, armas con el gas abajo y la salida es con el tono. El tiempo cuenta desde el tono.
+Bueno es saber:
+- Los drones no chocan entre sí: se atraviesan. Cada uno lleva detrás una luz de su color, y su nombre encima (se quita en "En línea").
+- Si te estrellas, R (o tu interruptor de volver a la salida) te deja en la última puerta que pasaste, con dos segundos de espera.
+- La clasificación se ve durante la carrera y al terminar. Con la pausa puesta, el tiempo sigue corriendo.
+- No hay servidor del juego ni cuentas. Para encontraros se dejan avisos cifrados en servicios públicos de internet, y el vuelo va directo de un ordenador a otro. Por eso los que estén en tu sala pueden saber tu dirección de internet (IP): pasa el código solo a gente que conozcas.
+- La primera vez, el ordenador puede preguntar si dejas que el navegador busque aparatos en tu red local. Solo hace falta para jugar con alguien de tu misma casa.
+- Si a dos no os deja conectaros, suele arreglarse con otra conexión (el wifi de casa en vez del móvil, o sin VPN) o entrando un tercero, que hace de puente.
+
+RETARSE CON UN ARCHIVO
+Los tiempos se guardan en el navegador de cada uno. Para retar a otro sin estar conectados: debajo del ranking, "Guardar para enviar" crea un archivo pequeño con tu carrera y tu fantasma. Quien lo reciba lo abre con "Cargar el de otro piloto" y corre contra él.
+
+RUIDO DE LAS HDZERO
+En "Ajustes", "Imagen", "Ruido del enlace HDZero" (o la tecla N en vuelo) añade las rayas y manchas de color que se ven en las gafas cuando la señal flojea: al alejarte, con un árbol en medio o con la antena mal puesta. De serie viene apagado.
+
+SI VA A TIRONES
+- Conecta el portátil a la corriente y cierra otros programas y pestañas.
+- La calidad se ajusta sola a tu gráfica. Si aun así va mal, en "Ajustes", "Resolución interna", elige "Ligera". Con F ves los fps.
+- En Windows, si tu ordenador tiene dos gráficas, ábrelo con "ABRIR EN WINDOWS": usa la buena. En "Ajustes", en "Rendimiento", pone cuál está usando. Si sigue saliendo la integrada: Configuración, Sistema, Pantalla, Gráficos, y pon Chrome o Edge en "Alto rendimiento".
+
+SI ALGO FALLA
+En "Ajustes", abajo, pulsa "Copiar los datos del equipo" y pégalos en el mensaje con una captura: salen la gráfica, el navegador, la emisora y los fps, nada personal.
+
+QUÉ ESTÁ COMPROBADO
+En un MacBook Air M5 va a 60 fps y le sobra margen: sin límite pasa de 150. La de Windows se ha probado con el Chrome oficial para Windows en un emulador: se abre, se ve bien y vuela igual que en el Mac. Falta lo que un emulador no puede decir: a cuántos fps va en un ordenador de verdad y cómo lee tu emisora. Si eres de los primeros en abrirlo en Windows, cuenta cómo te ha ido.
+
+LICENCIA
+Dentro corre Betaflight 2026.6.2, que es GPL-3, así que el simulador también lo es: puedes copiarlo y cambiarlo con esa misma licencia. El código está en "codigo_fuente.tgz" y el de Betaflight original, en https://github.com/betaflight/betaflight (versión 2026.6.2). La fuente del OSD es de HDZero (MIT). La física está contrastada con vuelos reales de "Race Against the Machine" (github.com/tii-racing/drone-racing-dataset, licencia CC BY 4.0).
